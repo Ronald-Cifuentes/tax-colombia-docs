@@ -1,0 +1,4 @@
+*
+!mkdocs.yml
+!content/**
+!nginx.conf

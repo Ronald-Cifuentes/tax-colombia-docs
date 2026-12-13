@@ -1,0 +1,43 @@
+name: tax-colombia-docs
+
+services:
+  docs:
+    build: .
+    image: tax-colombia-docs:local
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "127.0.0.1:8000:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 64M
+    restart: unless-stopped
+
+  test:
+    image: zensical/zensical:0.1.6@sha256:5cbe3581f57808251c178b4ec5176f73a4c4189d485b2579d25126a31ea91f9d
+    profiles: [test]
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - .:/src:ro
+    working_dir: /tmp
+    entrypoint: ["sh", "-c", "cp -R /src/mkdocs.yml /src/content /tmp/ && zensical build --strict"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 512M

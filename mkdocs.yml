@@ -1,0 +1,36 @@
+site_name: Tax Colombia
+site_description: DIAN electronic invoicing for Colombia in Rust, an apidian-compatible port
+repo_url: https://github.com/Ronald-Cifuentes/tax-colombia-docs
+docs_dir: content
+strict: true
+theme:
+  name: material
+  language: en
+  font: false
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+nav:
+  - Overview: index.md
+  - Architecture: architecture.md
+  - Administration API: admin-api.md
+  - apidian analysis: apidian-analysis.md
+  - Security: security.md
+  - Frontend:
+      - Screaming architecture: frontend/SCREAMING_ARCHITECTURE.md
+      - Development standards: frontend/DEV_STANDARDS.md
+      - Performance budgets: frontend/performance/budgets.md
+      - Decisions:
+          - frontend/architecture/adr-0001-architecture-style.md
+          - frontend/architecture/adr-0002-i18n-design.md
+          - frontend/architecture/adr-0004-testing-and-quality.md
+          - frontend/architecture/adr-0005-design-system.md
+          - frontend/architecture/adr-0008-build-target.md
+          - frontend/architecture/adr-0013-breakpoint-scale.md
+          - frontend/architecture/adr-0015-translation-data-resources.md
+          - frontend/architecture/adr-0016-zero-comment-policy.md
+          - frontend/architecture/adr-0017-module-boundaries-and-fitness-functions.md
+          - frontend/architecture/adr-0018-screaming-architecture.md
+          - frontend/architecture/adr-0019-apidian-administration-port.md
