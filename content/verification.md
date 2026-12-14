@@ -32,27 +32,38 @@ How each part of the scope is proven. Unless a line says otherwise, the evidence
 
 ## Scope
 
-| Scope item | Where | Evidence |
+One row per item of the project's feature checklist. Engine tests live in tax-colombia-packages, server tests in
+tax-colombia-backend.
+
+| Checklist item | Where | Evidence |
 |---|---|---|
-| CUFE, CUDE, CUDS | `dian` | `sha384_matches_the_cufe_example_of_the_dian_annex`, `credit_notes_reproduce_the_cude_example_of_the_annex`, `support_documents_reproduce_the_cuds_example_of_the_annex` (`crates/dian/src/unique_code/tests.rs`) |
-| CUNE | `dian-payroll` | `cune_hashes_the_annex_fields_in_the_annex_order` |
-| XAdES-EPES | `dian-signature` | `signed_invoice_matches_the_xmlsec_verified_golden_and_verifies`, `modified_signed_properties_break_their_digest` |
-| QR | `dian`, `dian-payroll` | `invoice_cufe_and_qr_match_the_ones_apidian_computed`, `qr_points_to_the_dian_catalog_search` |
-| Invoices and notes | `dian`, `POST /api/ubl2.1/invoice`, `credit-note`, `debit-note` | `credit_note_matches_apidian`, `debit_note_matches_apidian`; backend `accepted_invoices_are_signed_sent_attached_printed_mailed_and_announced` |
-| AIU, mandates, exports | `dian`, `invoice-aiu`, `invoice-mandate`, `invoice-export` | `aiu_invoice_matches_apidian`, `export_invoice_matches_apidian`, `mandates_over_every_invoice_use_the_constant_reference_of_the_annex_example`; backend `export_invoices_without_a_declared_rate_print_the_current_dollar_rate` |
-| POS and other equivalent documents | `dian`, `l10n_co_apidian_pos` | backend `every_equivalent_document_type_is_issued_on_eqdoc`, `equivalent_documents_use_their_own_software_and_environment`; the Odoo addon tests |
-| Support documents | `dian`, `support-document`, `sd-credit-note` | `support_document_adjustment_note_matches_apidian`; backend lifecycle tests |
-| Payroll | `dian-payroll`, `payroll` | backend `payroll_documents_are_signed_sent_and_recorded` |
-| RADIAN events | `dian`, `send-event` | `express_acceptance_matches_apidian`, `tacit_acceptance_matches_apidian`; backend `title_value_events_are_sent_to_the_dian` |
+| Direct DIAN connection | `dian-transmission`, `dian-engine` | `every_operation_becomes_a_signed_post_to_its_environment` (`dian-engine`); the live request in [Connection to DIAN](#connection-to-dian) |
+| UBL XML generation | `dian` | the 18 apidian reference documents above (`crates/dian/tests/documents/apidian_*.rs`) |
+| XAdES-EPES signature | `dian-signature` | `signed_invoice_matches_the_xmlsec_verified_golden_and_verifies`, `modified_signed_properties_break_their_digest` |
+| CUFE/CUDE | `dian` | `sha384_matches_the_cufe_example_of_the_dian_annex`, `credit_notes_reproduce_the_cude_example_of_the_annex` |
+| Electronic invoice | `dian`, `POST /api/ubl2.1/invoice` | `national_invoice_matches_apidian`; server `accepted_invoices_are_signed_sent_attached_printed_mailed_and_announced` |
+| Export invoice, exports | `dian`, `invoice-export` | `export_invoice_matches_apidian`; server `export_invoices_without_a_declared_rate_print_the_current_dollar_rate` |
+| Contingency invoice | `dian` | `dian_contingency_invoice_matches_apidian_and_keeps_the_cufe_of_the_annex`, `contingency_transcription_matches_apidian` |
+| Credit note, debit note | `dian`, `credit-note`, `debit-note` | `credit_note_matches_apidian`, `debit_note_matches_apidian` |
+| Electronic POS, other equivalent documents | `dian`, `l10n_co_apidian_pos` | server `every_equivalent_document_type_is_issued_on_eqdoc`, `equivalent_documents_use_their_own_software_and_environment`; `equivalent_adjustment_notes_reference_the_equivalent_document` |
+| Support document and its adjustments | `dian`, `support-document`, `sd-credit-note` | `support_documents_reproduce_the_cuds_example_of_the_annex`, `support_document_adjustment_note_matches_apidian` |
+| Electronic payroll and its adjustments | `dian-payroll`, `payroll` | server `payroll_documents_are_signed_sent_and_recorded`; `a_replacement_wraps_a_whole_payroll_in_reemplazar`, `replacement_and_deletion_notes_satisfy_the_dian_schema` |
+| RADIAN events, basic RADIAN events | `dian`, `send-event` | `receipt_acknowledgement_matches_apidian`, `claim_with_rejection_reason_matches_apidian`, `express_acceptance_matches_apidian`, `tacit_acceptance_matches_apidian` |
+| Circulation of títulos valor | `dian-server` | `title_value_events_are_sent_to_the_dian` |
+| PDF generation | `dian-pdf` | `every_template_matches_the_pdf_rendered_by_apidian` |
+| QR code | `dian`, `dian-payroll` | `invoice_cufe_and_qr_match_the_ones_apidian_computed`, `qr_points_to_the_dian_catalog_search` |
 | AttachedDocument | `dian` | `attached_document_wraps_the_signed_invoice_and_its_validation` |
-| Health sector and RIPS | `dian`, `dian-pdf` | backend `health_invoices_and_notes_carry_their_rips` |
-| PDF | `dian-pdf` | `every_template_matches_the_pdf_rendered_by_apidian` |
-| Mail | `dian-server` | `accepted_invoices_are_signed_sent_attached_printed_mailed_and_announced` |
-| Multi-company | `dian-server` | `document_summaries_are_limited_to_the_own_company` |
-| Purchase documents received in DIAN | `dian-server` | `purchases_are_loaded_extracted_received_and_listed`, `rut_documents_are_read_with_the_configured_pdftotext` |
+| Email delivery | `dian-server` | `accepted_invoices_are_signed_sent_attached_printed_mailed_and_announced` |
+| Available on npm | `dian-engine`, `dian-pdf` | published on npmjs.com; smoke tests of the packed tarballs on Node.js 22, 24 and 26, Bun, Deno, workerd, Chromium and TypeScript |
+| Framework independent | every crate and npm package | no web framework dependency; the same engine runs in those runtimes, in an Odoo addon and in a NestJS point of sale |
+| Mandates | `dian`, `invoice-mandate` | `mandate_invoice_matches_apidian`, `mandates_over_every_invoice_use_the_constant_reference_of_the_annex_example` |
+| AIU invoicing | `dian`, `invoice-aiu` | `aiu_invoice_matches_apidian` |
+| RIPS and health sector | `dian`, `dian-pdf` | server `health_invoices_and_notes_carry_their_rips` |
+| Multi-company management | `dian-server` | `document_summaries_are_limited_to_the_own_company` |
+| DIAN purchase extraction | `dian-server` | `purchases_are_loaded_extracted_received_and_listed`, `rut_documents_are_read_with_the_configured_pdftotext` |
 | Webhooks | `dian-server`, `dian-db` migration 2 | `webhooks_are_limited_and_require_https_on_public_deployments`, `webhook_secrets_are_sealed_and_imported_plaintext_still_signs` |
-| npm | `dian-engine`, `dian-pdf` | smoke tests of the packed tarballs on Node.js 22, 24 and 26, Bun, Deno, workerd, Chromium and TypeScript |
-| Source available, self-hosting | MIT on public repositories | every repository runs with `docker compose up`; `cargo install dian-server --locked` builds the server |
+| Source code available | five public repositories, MIT | this documentation links them |
+| Self-hosting | every repository | `docker compose up` in each one; `cargo install dian-server --locked` builds the server |
 
 ## Connection to DIAN
 
