@@ -17,6 +17,7 @@ nav:
   - Architecture: architecture.md
   - Administration API: admin-api.md
   - apidian analysis: apidian-analysis.md
+  - Verification: verification.md
   - Security: security.md
   - Frontend:
       - Screaming architecture: frontend/SCREAMING_ARCHITECTURE.md
