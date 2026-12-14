@@ -1,6 +1,6 @@
 # Performance Budgets
 
-**Last Updated:** 2026-12-11 **Revision:** 14 **Status:** Current
+**Last Updated:** 2026-12-14 **Revision:** 15 **Status:** Current
 
 ---
 
@@ -106,9 +106,9 @@ Budgets are enforced by `scripts/check-budgets.sh` (`pnpm budgets`, after `pnpm 
 | --------------------------- | ------------ | ----------------------- | ------------------------ |
 | Main bundle raw             | 244 KB       | ~220 KB                 | Fails if exceeded        |
 | Main bundle gzip            | 76.8 KB      | ~69 KB                  | Fails if exceeded        |
-| Startup shared chunks raw   | 133 KB       | N/A                     | Fails if the sum exceeds |
-| Startup shared chunks gzip  | 43.5 KB      | N/A                     | Fails if the sum exceeds |
-| Lazy route chunk raw / gzip | 40 / 12 KB   | N/A                     | Fails if any exceeds     |
+| Startup shared chunks raw   | 94 KB        | N/A                     | Fails if the sum exceeds |
+| Startup shared chunks gzip  | 31 KB        | N/A                     | Fails if the sum exceeds |
+| Lazy route chunk raw / gzip | 46 / 13.5 KB | N/A                     | Fails if any exceeds     |
 | SheetJS chunk raw / gzip    | 400 / 132 KB | N/A                     | Fails if exceeded        |
 
 The script reads the startup chunks from the `modulepreload` links of `dist/index.html`, measures
@@ -202,6 +202,17 @@ and 91,251 B gzip, still above the 76.8 KB target, which the entry chunk alone m
 
 ---
 
+## Revision 15 note — React stays on 19.2
+
+React 19.3.1 grows the entry chunk from 194,996 B to 223,613 B raw (60,326 B to 68,800 B gzip) and the startup
+shared chunks from 93,525 B to 94,187 B raw, over their 94 KB limit. The growth is in React itself: the production
+client of `react-dom` 19.3.1 is 625,168 B against 536,016 B in 19.2.7. The administration UI uses none of the APIs
+19.3 adds, so the limits stay and Dependabot offers only React patch releases (`react`, `react-dom` and their
+types). Revisit when the UI needs a 19.3 feature or 19.2 stops receiving fixes. This revision also corrects the
+enforcement table, which still listed the Revision 13 limits.
+
+---
+
 ## Revision History
 
 | Date       | Limit Change                                                                                                                                    | Reason                                                                                                                                        |
@@ -220,3 +231,4 @@ and 91,251 B gzip, still above the 76.8 KB target, which the entry chunk alone m
 | 2026-08-20 | gzip 76 -> 76.8 KB (raw limit unchanged)                                                                                                        | Deduplication raised entropy: raw shrank to 241,261 B (below the previous 241,297 B floor) while gzip grew to 76,242 B. See Revision 12 note. |
 | 2026-12-11 | Lazy route chunk 3 -> 40 KB raw / 12 KB gzip; new startup shared chunk (133 KB / 43.5 KB) and SheetJS (400 KB / 132 KB) budgets; main unchanged | apidian port: one lazy chunk per capability, on-demand Excel parsing, Rolldown shared chunks. See Revision 13 note.                           |
 | 2026-12-11 | Startup shared 133 -> 94 KB raw / 43.5 -> 31 KB gzip; lazy route 40 -> 46 KB raw / 12 -> 13.5 KB gzip; main unchanged                           | Texts split per module and loaded with their routes. See Revision 14 note.                                                                    |
+| 2026-12-14 | None; enforcement table corrected to the script                                                                                                  | React 19.3 would exceed the startup shared limit; React held on 19.2. See Revision 15 note. |
