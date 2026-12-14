@@ -1,6 +1,6 @@
 # Performance Budgets
 
-**Last Updated:** 2026-12-14 **Revision:** 15 **Status:** Current
+**Last Updated:** 2026-12-14 **Revision:** 16 **Status:** Current
 
 ---
 
@@ -13,8 +13,8 @@ This document defines performance budgets for the `dian-admin` frontend applicat
 | Metric            | Target     | Rationale                                                                            |
 | ----------------- | ---------- | ------------------------------------------------------------------------------------ |
 | App Interactivity | < 500ms    | User perceives app as instant                                                        |
-| JS Bundle (gzip)  | <= 76.8 KB | Compressed transfer limit for the entry chunk (unchanged in Revision 13)             |
-| JS Bundle (raw)   | <= 244 KB  | Uncompressed limit with honest headroom beyond floor ~241 KB; downstream inheritable |
+| JS Bundle (gzip)  | <= 76.8 KB | Target for the first load; not met yet (87,985 B), the gate holds it at 89 KB        |
+| JS Bundle (raw)   | <= 290 KB  | First load: entry chunk plus the chunks `index.html` modulepreloads                  |
 | CSS Bundle (gzip) | <= 10 KB   | Reasonable CSS overhead for mobile                                                   |
 | Build Time        | < 5s       | Fast CI/CD feedback loop                                                             |
 
@@ -40,13 +40,13 @@ The following are not subject to the < 500ms budget:
 
 ### JavaScript
 
-Rolldown splits modules shared by the entry and the lazy routes into separate chunks that
-`index.html` modulepreloads, so the initial load is the entry chunk plus the startup shared chunks.
+The first load is the entry chunk plus every chunk that `index.html` modulepreloads. Since Vite 8.4,
+Rolldown keeps the modules shared by the entry and the lazy routes inside the entry chunk, so almost
+all of it is the entry; the budget covers the sum and holds whatever split the bundler picks.
 
 | Chunk                         | Max Raw | Max Gzip | Measured (2026-12-11)       | Notes                                                            |
 | ----------------------------- | ------- | -------- | --------------------------- | ---------------------------------------------------------------- |
-| Main (entry) bundle           | 244 KB  | 76.8 KB  | 194,895 B / 60,446 B        | React DOM runtime and the application shell                      |
-| Startup shared chunks (total) | 94 KB   | 31 KB    | 93,667 B / 30,805 B         | React, signals, common texts, api-client, design system, layouts |
+| First load (total)            | 290 KB  | 89 KB    | 286,826 B / 87,985 B        | React, signals, shell, common texts, api-client, design system   |
 | Lazy route chunk (each)       | 46 KB   | 13.5 KB  | largest 41,632 B / 12,200 B | One chunk per capability, with its own text slice                |
 | SheetJS (`xlsx-*.js`)         | 400 KB  | 132 KB   | 363,364 B / 120,271 B       | On demand only, when a bulk upload file is chosen                |
 
@@ -104,14 +104,12 @@ Budgets are enforced by `scripts/check-budgets.sh` (`pnpm budgets`, after `pnpm 
 
 | Check                       | Hard Limit   | Warning Threshold (90%) | Enforcement              |
 | --------------------------- | ------------ | ----------------------- | ------------------------ |
-| Main bundle raw             | 244 KB       | ~220 KB                 | Fails if exceeded        |
-| Main bundle gzip            | 76.8 KB      | ~69 KB                  | Fails if exceeded        |
-| Startup shared chunks raw   | 94 KB        | N/A                     | Fails if the sum exceeds |
-| Startup shared chunks gzip  | 31 KB        | N/A                     | Fails if the sum exceeds |
+| First load raw              | 290 KB       | N/A                     | Fails if the sum exceeds |
+| First load gzip             | 89 KB        | N/A                     | Fails if the sum exceeds |
 | Lazy route chunk raw / gzip | 46 / 13.5 KB | N/A                     | Fails if any exceeds     |
 | SheetJS chunk raw / gzip    | 400 / 132 KB | N/A                     | Fails if exceeded        |
 
-The script reads the startup chunks from the `modulepreload` links of `dist/index.html`, measures
+The script adds the entry chunk to the chunks named by the `modulepreload` links of `dist/index.html`, measures
 raw sizes with `stat` and gzip sizes with `gzip -6 -c`, and exits non-zero on any violation.
 
 ---
@@ -202,6 +200,17 @@ and 91,251 B gzip, still above the 76.8 KB target, which the entry chunk alone m
 
 ---
 
+## Revision 16 note — one first-load budget
+
+Vite 8.4 moved the modules shared by the entry and the lazy routes into the entry chunk. The entry grew from
+194,996 B to 286,047 B raw and the startup shared chunks fell from 93,525 B to 779 B, but the first load fell from
+288,521 B to 286,826 B raw and from 90,729 B to 87,985 B gzip, with one request less. Separate entry and startup
+limits only measured where the bundler drew the line, so they are replaced by one limit on their sum, set about 1%
+above the measure: 290 KB raw and 89 KB gzip, tighter than the 338 KB and 107.8 KB the two limits allowed together.
+The 76.8 KB gzip target now applies to the whole first load, which does not meet it yet.
+
+---
+
 ## Revision 15 note — React stays on 19.2
 
 React 19.3.1 grows the entry chunk from 194,996 B to 223,613 B raw (60,326 B to 68,800 B gzip) and the startup
@@ -232,3 +241,4 @@ enforcement table, which still listed the Revision 13 limits.
 | 2026-12-11 | Lazy route chunk 3 -> 40 KB raw / 12 KB gzip; new startup shared chunk (133 KB / 43.5 KB) and SheetJS (400 KB / 132 KB) budgets; main unchanged | apidian port: one lazy chunk per capability, on-demand Excel parsing, Rolldown shared chunks. See Revision 13 note.                           |
 | 2026-12-11 | Startup shared 133 -> 94 KB raw / 43.5 -> 31 KB gzip; lazy route 40 -> 46 KB raw / 12 -> 13.5 KB gzip; main unchanged                           | Texts split per module and loaded with their routes. See Revision 14 note.                                                                    |
 | 2026-12-14 | None; enforcement table corrected to the script                                                                                                  | React 19.3 would exceed the startup shared limit; React held on 19.2. See Revision 15 note. |
+| 2026-12-14 | Entry 244 KB / 76.8 KB and startup shared 94 KB / 31 KB replaced by first load 290 KB raw / 89 KB gzip                                           | Vite 8.4 merges the startup shared chunks into the entry. See Revision 16 note. |
