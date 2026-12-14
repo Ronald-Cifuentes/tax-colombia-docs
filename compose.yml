@@ -4,6 +4,7 @@ services:
   docs:
     build: .
     image: tax-colombia-docs:local
+    pull_policy: build
     read_only: true
     tmpfs:
       - /tmp
